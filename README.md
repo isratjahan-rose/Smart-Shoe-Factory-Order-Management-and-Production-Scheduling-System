@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-// Order structure
 struct Order {
     int id;
     char customer[50];
@@ -10,20 +9,17 @@ struct Order {
     struct Order *left, *right;
 };
 
-// Linked List for production stages
 struct Stage {
     char name[30];
     struct Stage *next;
 };
 
-// Queue and Stack
+
 int queue[100], stack[100];
 int front = 0, count = 0, top = -1;
 
 struct Order *root = NULL;
 struct Stage *head = NULL;
-
-// Create production stages
 void createStages() {
     char names[5][30] = {
         "Cutting", "Stitching",
@@ -48,7 +44,7 @@ void createStages() {
     }
 }
 
-// Search order in BST
+
 struct Order *search(struct Order *node, int id) {
     if (node == NULL || node->id == id)
         return node;
@@ -59,7 +55,7 @@ struct Order *search(struct Order *node, int id) {
     return search(node->right, id);
 }
 
-// Insert order in BST
+
 struct Order *insert(struct Order *node,
                      struct Order *newOrder) {
     if (node == NULL)
@@ -73,7 +69,7 @@ struct Order *insert(struct Order *node,
     return node;
 }
 
-// Add new order
+
 void addOrder() {
     if (count == 100) {
         printf("Queue is full.\n");
@@ -112,7 +108,7 @@ void addOrder() {
     printf("Order added successfully.\n");
 }
 
-// Process next order
+
 void processNext() {
     if (count == 0) {
         printf("Queue is empty.\n");
@@ -139,7 +135,7 @@ void processNext() {
     printf("Order completed.\n");
 }
 
-// Undo last processed order
+
 void undoLast() {
     if (top == -1) {
         printf("Stack is empty.\n");
@@ -158,7 +154,7 @@ void undoLast() {
     printf("Order %d returned to queue.\n", id);
 }
 
-// Show pending orders
+
 void showPending() {
     if (count == 0) {
         printf("No pending orders.\n");
@@ -174,7 +170,7 @@ void showPending() {
     printf("\n");
 }
 
-// Track production stages
+
 void trackStages() {
     int id;
     printf("Enter Order ID: ");
@@ -203,7 +199,7 @@ void trackStages() {
     }
 }
 
-// Search and display order
+
 void searchOrder() {
     int id;
     printf("Enter Order ID: ");
@@ -239,7 +235,7 @@ void showSorted(struct Order *node) {
     showSorted(node->right);
 }
 
-// Main function
+
 int main() {
     int choice;
 
