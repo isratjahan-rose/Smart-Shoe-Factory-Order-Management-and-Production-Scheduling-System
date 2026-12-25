@@ -1,295 +1,261 @@
-/*
- * SK Shoes Factory - Order Management and Production Scheduling
- * Course  : CSE 206 (Data Structures), Section 261_D2
- * Student : Israt Jahan (ID: 261002145)
- *
- * Data structures:
- *   Queue       - orders waiting to be processed (array)
- *   Stack       - processed orders, used for undo (array)
- *   Linked List - production stages (Cutting, Stitching, ...)
- *   Tree (BST)  - orders sorted by ID, used for search
- */
-
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
-#define MAX      100
-#define STAGES   5
-
-/* ---------- Linked list: production stages ---------- */
-struct Stage {
-    char name[20];
-    struct Stage *next;
-};
-
-/* ---------- Tree: order details ---------- */
+// Order structure
 struct Order {
     int id;
     char customer[50];
     int quantity;
-    int stage;                 /* 0 = not started, 5 = completed */
-    struct Order *left;
-    struct Order *right;
+    int stage;
+    struct Order *left, *right;
 };
 
-/* ---------- Global data ---------- */
-int queue[MAX];                /* holds order IDs */
-int front = 0;
-int rear = 0;
+// Linked List for production stages
+struct Stage {
+    char name[30];
+    struct Stage *next;
+};
 
-int stack[MAX];                /* holds order IDs */
-int top = -1;
+// Queue and Stack
+int queue[100], stack[100];
+int front = 0, count = 0, top = -1;
 
-struct Stage *stageHead = NULL;
 struct Order *root = NULL;
+struct Stage *head = NULL;
 
-/* ---------- Build the stage linked list ---------- */
-void makeStages(void)
-{
-    const char *names[STAGES] = {"Cutting", "Stitching", "Sole Attach", "QC", "Packing"};
+// Create production stages
+void createStages() {
+    char names[5][30] = {
+        "Cutting", "Stitching",
+        "Sole Attach", "QC", "Packing"
+    };
+
     struct Stage *last = NULL;
-    struct Stage *node;
-    int i;
 
-    for (i = 0; i < STAGES; i++) {
-        node = malloc(sizeof(struct Stage));
-        strcpy(node->name, names[i]);
-        node->next = NULL;
-        if (last == NULL) {
-            stageHead = node;
-        } else {
-            last->next = node;
-        }
-        last = node;
+    for (int i = 0; i < 5; i++) {
+        struct Stage *newNode =
+            malloc(sizeof(struct Stage));
+
+        sprintf(newNode->name, "%s", names[i]);
+        newNode->next = NULL;
+
+        if (head == NULL)
+            head = newNode;
+        else
+            last->next = newNode;
+
+        last = newNode;
     }
 }
 
-/* ---------- Queue ---------- */
-void enqueue(int id)
-{
-    queue[rear] = id;
-    rear++;
+// Search order in BST
+struct Order *search(struct Order *node, int id) {
+    if (node == NULL || node->id == id)
+        return node;
+
+    if (id < node->id)
+        return search(node->left, id);
+
+    return search(node->right, id);
 }
 
-int dequeue(void)
-{
-    int id = queue[front];
-    front++;
-    return id;
-}
-
-/* ---------- Stack ---------- */
-void push(int id)
-{
-    top++;
-    stack[top] = id;
-}
-
-int pop(void)
-{
-    int id = stack[top];
-    top--;
-    return id;
-}
-
-/* ---------- Tree ---------- */
-struct Order *insert(struct Order *node, struct Order *newOrder)
-{
-    if (node == NULL) {
+// Insert order in BST
+struct Order *insert(struct Order *node,
+                     struct Order *newOrder) {
+    if (node == NULL)
         return newOrder;
-    }
-    if (newOrder->id < node->id) {
+
+    if (newOrder->id < node->id)
         node->left = insert(node->left, newOrder);
-    } else {
+    else
         node->right = insert(node->right, newOrder);
-    }
+
     return node;
 }
 
-struct Order *search(struct Order *node, int id)
-{
-    while (node != NULL && node->id != id) {
-        if (id < node->id) {
-            node = node->left;
-        } else {
-            node = node->right;
-        }
-    }
-    return node;
-}
-
-void showSorted(struct Order *node)
-{
-    if (node == NULL) {
-        return;
-    }
-    showSorted(node->left);
-    printf("Order ID: %-6d Customer: %s\n", node->id, node->customer);
-    showSorted(node->right);
-}
-
-/* ---------- Main features ---------- */
-void addOrder(void)
-{
-    struct Order *o;
-    int id;
-
-    printf("Order ID: ");
-    scanf("%d", &id);
-
-    if (search(root, id) != NULL) {
-        printf("This Order ID already exists.\n");
-        return;
-    }
-    if (rear >= MAX) {
+// Add new order
+void addOrder() {
+    if (count == 100) {
         printf("Queue is full.\n");
         return;
     }
 
-    o = malloc(sizeof(struct Order));
-    o->id = id;
-    o->stage = 0;
-    o->left = NULL;
-    o->right = NULL;
-
-    printf("Customer name: ");
-    scanf(" %49[^\n]", o->customer);
-    printf("Quantity (pairs): ");
-    scanf("%d", &o->quantity);
-
-    root = insert(root, o);
-    enqueue(id);
-    printf("Order %d added to the queue.\n", id);
-}
-
-void processNext(void)
-{
-    struct Order *o;
-    struct Stage *s;
     int id;
+    printf("Enter Order ID: ");
+    scanf("%d", &id);
 
-    if (front == rear) {
-        printf("No pending orders.\n");
+    if (search(root, id) != NULL) {
+        printf("Duplicate ID!\n");
         return;
     }
 
-    id = dequeue();
-    o = search(root, id);
+    struct Order *newOrder =
+        malloc(sizeof(struct Order));
 
-    printf("\nProcessing Order %d (%s)\n", id, o->customer);
-    s = stageHead;
-    while (s != NULL) {
-        printf("  %-12s ... Done\n", s->name);
-        s = s->next;
-    }
-    o->stage = STAGES;
-    push(id);
-    printf("Order %d completed. Saved in history.\n", id);
+    newOrder->id = id;
+
+    printf("Enter Customer Name: ");
+    scanf(" %49[^\n]", newOrder->customer);
+
+    printf("Enter Quantity: ");
+    scanf("%d", &newOrder->quantity);
+
+    newOrder->stage = 0;
+    newOrder->left = NULL;
+    newOrder->right = NULL;
+
+    root = insert(root, newOrder);
+
+    queue[(front + count) % 100] = id;
+    count++;
+
+    printf("Order added successfully.\n");
 }
 
-void undoLast(void)
-{
-    struct Order *o;
-    int id;
-
-    if (top < 0) {
-        printf("Nothing to undo.\n");
+// Process next order
+void processNext() {
+    if (count == 0) {
+        printf("Queue is empty.\n");
         return;
     }
 
-    id = pop();
-    o = search(root, id);
-    o->stage = 0;
+    int id = queue[front];
+    front = (front + 1) % 100;
+    count--;
 
-    front--;                   /* put the order back at the front */
+    struct Order *order = search(root, id);
+    struct Stage *temp = head;
+
+    printf("Processing Order %d\n", id);
+
+    while (temp != NULL) {
+        printf("%s ... Done\n", temp->name);
+        order->stage++;
+        temp = temp->next;
+    }
+
+    stack[++top] = id;
+
+    printf("Order completed.\n");
+}
+
+// Undo last processed order
+void undoLast() {
+    if (top == -1) {
+        printf("Stack is empty.\n");
+        return;
+    }
+
+    int id = stack[top--];
+
+    struct Order *order = search(root, id);
+    order->stage = 0;
+
+    front = (front + 99) % 100;
     queue[front] = id;
-    printf("Order %d is back at the front of the queue.\n", id);
+    count++;
+
+    printf("Order %d returned to queue.\n", id);
 }
 
-void showPending(void)
-{
-    struct Order *o;
-    int i;
-
-    if (front == rear) {
+// Show pending orders
+void showPending() {
+    if (count == 0) {
         printf("No pending orders.\n");
         return;
     }
 
-    printf("%-5s %-10s %-20s %s\n", "No", "Order ID", "Customer", "Quantity");
-    for (i = front; i < rear; i++) {
-        o = search(root, queue[i]);
-        printf("%-5d %-10d %-20s %d\n", i - front + 1, o->id, o->customer, o->quantity);
+    printf("Pending Orders: ");
+
+    for (int i = 0; i < count; i++) {
+        printf("%d ", queue[(front + i) % 100]);
     }
+
+    printf("\n");
 }
 
-void trackStages(void)
-{
-    struct Order *o;
-    struct Stage *s;
+// Track production stages
+void trackStages() {
     int id;
-    int num = 0;
-
-    printf("Order ID: ");
+    printf("Enter Order ID: ");
     scanf("%d", &id);
-    o = search(root, id);
-    if (o == NULL) {
+
+    struct Order *order = search(root, id);
+
+    if (order == NULL) {
         printf("Order not found.\n");
         return;
     }
 
-    printf("\nProduction stages of Order %d:\n", id);
-    s = stageHead;
-    while (s != NULL) {
-        num++;
-        printf("  %-12s : %s\n", s->name, (o->stage >= num) ? "Done" : "Pending");
-        s = s->next;
+    struct Stage *temp = head;
+    int i = 0;
+
+    while (temp != NULL) {
+        printf("%s : ", temp->name);
+
+        if (i < order->stage)
+            printf("Done\n");
+        else
+            printf("Pending\n");
+
+        i++;
+        temp = temp->next;
     }
 }
 
-void searchOrder(void)
-{
-    struct Order *o;
+// Search and display order
+void searchOrder() {
     int id;
-
-    printf("Order ID: ");
+    printf("Enter Order ID: ");
     scanf("%d", &id);
-    o = search(root, id);
-    if (o == NULL) {
+
+    struct Order *order = search(root, id);
+
+    if (order == NULL) {
         printf("Order not found.\n");
         return;
     }
 
-    printf("Order ID : %d\n", o->id);
-    printf("Customer : %s\n", o->customer);
-    printf("Quantity : %d pairs\n", o->quantity);
-    if (o->stage == STAGES) {
-        printf("Status   : Completed\n");
-    } else if (o->stage == 0) {
-        printf("Status   : Pending\n");
-    } else {
-        printf("Status   : In progress\n");
-    }
+    printf("ID: %d\n", order->id);
+    printf("Customer: %s\n", order->customer);
+    printf("Quantity: %d\n", order->quantity);
+
+    if (order->stage == 5)
+        printf("Status: Completed\n");
+    else
+        printf("Status: Pending\n");
 }
 
-/* ---------- Main ---------- */
-int main(void)
-{
+// Display all orders in sorted order
+void showSorted(struct Order *node) {
+    if (node == NULL)
+        return;
+
+    showSorted(node->left);
+
+    printf("ID: %d, Customer: %s, Quantity: %d\n",
+           node->id, node->customer, node->quantity);
+
+    showSorted(node->right);
+}
+
+// Main function
+int main() {
     int choice;
 
-    makeStages();
+    createStages();
 
     do {
-        printf("\n===== SK SHOES FACTORY =====\n");
+        printf("\n--- Smart Shoe Factory ---\n");
         printf("1. Add New Order\n");
         printf("2. Process Next Order\n");
-        printf("3. Undo Last Processed Order\n");
+        printf("3. Undo Last Order\n");
         printf("4. Show Pending Orders\n");
         printf("5. Track Production Stages\n");
-        printf("6. Search Order by ID\n");
-        printf("7. Show All Orders (Sorted)\n");
+        printf("6. Search Order\n");
+        printf("7. Show All Orders Sorted\n");
         printf("0. Exit\n");
+
         printf("Enter choice: ");
         scanf("%d", &choice);
 
@@ -300,16 +266,11 @@ int main(void)
             case 4: showPending(); break;
             case 5: trackStages(); break;
             case 6: searchOrder(); break;
-            case 7:
-                if (root == NULL) {
-                    printf("No orders yet.\n");
-                } else {
-                    showSorted(root);
-                }
-                break;
-            case 0: printf("Goodbye!\n"); break;
-            default: printf("Invalid choice.\n"); break;
+            case 7: showSorted(root); break;
+            case 0: printf("Program ended.\n"); break;
+            default: printf("Invalid choice.\n");
         }
+
     } while (choice != 0);
 
     return 0;
