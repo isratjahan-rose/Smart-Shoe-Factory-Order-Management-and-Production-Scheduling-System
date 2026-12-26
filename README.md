@@ -222,7 +222,7 @@ void searchOrder() {
         printf("Status: Pending\n");
 }
 
-// Display all orders in sorted order
+
 void showSorted(struct Order *node) {
     if (node == NULL)
         return;
