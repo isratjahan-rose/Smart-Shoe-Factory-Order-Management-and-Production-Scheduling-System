@@ -242,7 +242,7 @@ int main() {
     createStages();
 
     do {
-        printf("\n--- Smart Shoe Factory ---\n");
+        printf("\n--- Sk Shoe Factory ---\n");
         printf("1. Add New Order\n");
         printf("2. Process Next Order\n");
         printf("3. Undo Last Order\n");
